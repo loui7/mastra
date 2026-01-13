@@ -17,8 +17,13 @@ const BATCH_SIZE = 500;
  * Accepts either:
  * 1. An existing Firestore client
  * 2. Config to create a new client internally
+ *
+ * organisationId is required in production for multi-tenant isolation.
+ * In development/test, it defaults to process.env.DEFAULT_ORG_ID or 'default'.
  */
-export type FirestoreDomainConfig = FirestoreDomainClientConfig | FirestoreDomainRestConfig;
+export type FirestoreDomainConfig = (FirestoreDomainClientConfig | FirestoreDomainRestConfig) & {
+  organisationId?: string;
+};
 
 /**
  * Pass an existing Firestore client
@@ -106,8 +111,24 @@ async function executeBatchedWrites(db: Firestore, operations: BatchOperation[])
 }
 
 export class FirestoreDB extends MastraBase {
-  constructor(private readonly client: Firestore) {
+  readonly #organisationId: string;
+
+  constructor(
+    private readonly client: Firestore,
+    organisationId?: string,
+  ) {
     super({ name: 'firestore-db' });
+
+    const resolvedOrgId = organisationId ?? process.env.DEFAULT_ORG_ID ?? 'default';
+
+    if (resolvedOrgId === 'default' && process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'organisationId is required in production. ' +
+          'Either pass organisationId in config or set DEFAULT_ORG_ID environment variable.',
+      );
+    }
+
+    this.#organisationId = resolvedOrgId;
   }
 
   async hasColumn(_table: string, _column: string): Promise<boolean> {
@@ -144,6 +165,7 @@ export class FirestoreDB extends MastraBase {
 
   async insert({ tableName, record }: { tableName: TABLE_NAMES; record: Record<string, any> }): Promise<void> {
     const normalized = this.normalizeRecord(tableName, record);
+    normalized.organisationId = this.#organisationId;
     await this.client.collection(tableName).doc(normalized.id).set(normalized, { merge: true });
   }
 
@@ -152,6 +174,7 @@ export class FirestoreDB extends MastraBase {
 
     const operations: BatchOperation[] = records.map(record => {
       const normalized = this.normalizeRecord(tableName, record);
+      normalized.organisationId = this.#organisationId;
       return {
         type: 'set' as const,
         ref: this.client.collection(tableName).doc(normalized.id),
@@ -171,11 +194,21 @@ export class FirestoreDB extends MastraBase {
 
     if (!doc.exists) return null;
 
-    return doc.data() as R;
+    const data = doc.data();
+
+    // Verify organisationId for tenant isolation
+    if (data && data.organisationId !== this.#organisationId) {
+      return null;
+    }
+
+    return data as R;
   }
 
   public async queryTable<R>(tableName: TABLE_NAMES, filters?: EqualityFilter[]): Promise<R[]> {
     let query: Query = this.client.collection(tableName);
+
+    // Always filter by organisationId for tenant isolation
+    query = query.where('organisationId', '==', this.#organisationId);
 
     if (filters && filters.length > 0) {
       for (const filter of filters) {

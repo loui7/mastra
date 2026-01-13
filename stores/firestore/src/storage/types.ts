@@ -29,6 +29,25 @@ export type FirestoreConfig = {
    * // No auto-init, tables must already exist
    */
   disableInit?: boolean;
+  /**
+   * Organisation ID for multi-tenant isolation.
+   * All documents are saved with this organisationId and all queries
+   * are automatically filtered by it.
+   *
+   * Required in production (NODE_ENV=production). In development/test,
+   * defaults to process.env.DEFAULT_ORG_ID or 'default'.
+   *
+   * @example
+   * ```typescript
+   * const store = new FirestoreStore({
+   *   id: 'my-store',
+   *   projectId: 'my-project',
+   *   organisationId: 'org-123',
+   * });
+   * // All operations are now scoped to org-123
+   * ```
+   */
+  organisationId?: string;
 } & (
   | {
       /**

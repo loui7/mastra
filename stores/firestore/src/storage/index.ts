@@ -45,11 +45,12 @@ export class FirestoreStore extends MastraStorage {
 
     // Build domain config from store config
     const domainConfig = isClientConfig(config)
-      ? { client: config.client }
+      ? { client: config.client, organisationId: config.organisationId }
       : {
           projectId: config.projectId,
           keyFilename: config.keyFilename,
           credentials: config.credentials,
+          organisationId: config.organisationId,
         };
 
     const memory = new MemoryFirestore(domainConfig);

@@ -1,7 +1,7 @@
 {
   "name": "@mastra/firestore",
   "version": "0.1.0-beta.1",
-  "description": "Firestore storage adapter for Mastra",
+  "description": "Firestore storage adapter for Mastra, based on the Convex storage adapter",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

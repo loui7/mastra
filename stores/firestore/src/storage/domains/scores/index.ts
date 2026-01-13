@@ -24,7 +24,7 @@ export class ScoresFirestore extends ScoresStorage {
   constructor(config: FirestoreDomainConfig) {
     super();
     const client = resolveFirestoreConfig(config);
-    this.#db = new FirestoreDB(client);
+    this.#db = new FirestoreDB(client, config.organisationId);
   }
 
   async init(): Promise<void> {
@@ -152,8 +152,10 @@ export class ScoresFirestore extends ScoresStorage {
   }
 
   private deserialize(row: StoredScore): ScoreRowData {
+    // Strip organisationId from returned data (internal field for tenant isolation)
+    const { organisationId: _, ...rest } = row as StoredScore & { organisationId?: string };
     return {
-      ...(row as unknown as ScoreRowData),
+      ...(rest as unknown as ScoreRowData),
       createdAt: new Date(row.createdAt),
       updatedAt: new Date(row.updatedAt),
     };

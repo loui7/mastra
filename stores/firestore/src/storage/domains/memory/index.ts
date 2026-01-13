@@ -31,7 +31,7 @@ export class MemoryFirestore extends MemoryStorage {
   constructor(config: FirestoreDomainConfig) {
     super();
     const client = resolveFirestoreConfig(config);
-    this.#db = new FirestoreDB(client);
+    this.#db = new FirestoreDB(client, config.organisationId);
   }
 
   async init(): Promise<void> {

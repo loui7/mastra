@@ -22,7 +22,7 @@ export class WorkflowsFirestore extends WorkflowsStorage {
   constructor(config: FirestoreDomainConfig) {
     super();
     const client = resolveFirestoreConfig(config);
-    this.#db = new FirestoreDB(client);
+    this.#db = new FirestoreDB(client, config.organisationId);
   }
 
   async init(): Promise<void> {
